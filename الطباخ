@@ -1,0 +1,64 @@
+-- إنشاء الواجهة البرمجية (GUI)
+local screenGui = Instance.new("ScreenGui")
+local textButton = Instance.new("TextButton")
+
+screenGui.Name = "TeleportGui"
+screenGui.Parent = game.CoreGui -- لضمان بقاء السكريبت حتى لو مت
+
+-- تصميم الزر
+textButton.Parent = screenGui
+textButton.BackgroundColor3 = Color3.fromRGB(30, 30, 30) -- لون أسود
+textButton.Position = UDim2.new(0.5, -100, 0, 50) -- في النصف فوق
+textButton.Size = UDim2.new(0, 200, 0, 50)
+textButton.Font = Enum.Font.SourceSansBold
+textButton.Text = "انتقال (Teleport)"
+textButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+textButton.TextSize = 20
+textButton.BorderSizePixel = 0
+
+-- إضافة زوايا دائرية للزر
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = textButton
+
+-- الإحداثيات المطلوبة
+local targetPos = Vector3.new(41.74, 1029.51, -378.53)
+
+-- دالة الانتقال
+textButton.MouseButton1Click:Connect(function()
+    local player = game.Players.LocalPlayer
+    local character = player.Character or player.CharacterAdded:Wait()
+    local rootPart = character:WaitForChild("HumanoidRootPart")
+    
+    -- إخفاء الزر فور الضغط
+    textButton.Visible = false
+    
+    -- تفعيل اختراق الجدران (Noclip) أثناء الانتقال
+    local noclipLoop
+    noclipLoop = game:GetService("RunService").Stepped:Connect(function()
+        for _, part in pairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end)
+
+    -- تأثير الانتقال التدريجي (Tween)
+    local tweenService = game:GetService("TweenService")
+    local tweenInfo = TweenInfo.new(1, Enum.EasingStyle.Linear) -- المدة: 1 ثانية
+    local tween = tweenService:Create(rootPart, tweenInfo, {CFrame = CFrame.new(targetPos)})
+    
+    tween:Play()
+    
+    -- إيقاف النoclip بعد انتهاء الانتقال
+    tween.Completed:Connect(function()
+        noclipLoop:Disconnect()
+        -- إعادة التصادم للطبيعة
+        for _, part in pairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = true
+            end
+        end
+        screenGui:Destroy() -- حذف السكريبت بعد الوصول
+    end)
+end)
